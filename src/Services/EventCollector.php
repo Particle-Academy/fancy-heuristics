@@ -202,7 +202,7 @@ class EventCollector
         $ids = [];
         foreach ($events as $event) {
             if (is_array($event) && isset($event['eventId']) && is_string($event['eventId']) && $event['eventId'] !== '') {
-                $ids[] = mb_substr($event['eventId'], 0, $this->limit('max_key_length', 128));
+                $ids[] = $event['eventId'];
             }
         }
 
@@ -331,13 +331,21 @@ class EventCollector
         $routeName = $this->boundedHandle($route['name'] ?? null, 128);
         $routePattern = $this->boundedHandle($route['pattern'] ?? null, 255);
 
+        // An id is an identity: shortening one would make two events look like
+        // one and drop the second. Absent or empty means the event has none.
         $eventId = $event['eventId'] ?? null;
+        if ($eventId === '') {
+            $eventId = null;
+        }
+        if ($eventId !== null && (! is_string($eventId) || mb_strlen($eventId) > $this->limit('max_key_length', 128))) {
+            return [null, 'invalid_event_id'];
+        }
 
         return [[
             ...$common,
             ...$target,
             'schema_version' => 2,
-            'event_id' => is_string($eventId) && $eventId !== '' ? mb_substr($eventId, 0, $this->limit('max_key_length', 128)) : null,
+            'event_id' => $eventId,
             'name' => $name,
             'kind' => EventNames::kindFor($name),
             'route_name' => $routeName,

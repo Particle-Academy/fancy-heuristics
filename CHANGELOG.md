@@ -23,6 +23,7 @@ upgrading.
   - **What a host must do:** nothing when using the package's CORS middleware. If you disabled it to manage CORS yourself, ensure your one active CORS layer reflects allowed origins, permits credentials and varies by Origin. Do not enable two layers.
 - A pixel ping stores its path without the query string or fragment, as events already did. Nothing to do. Pings stored earlier keep the path they were sent; they leave with the pixel retention window (90 days by default).
 - `heuristics:prune --dry-run` no longer counts an old pointer sample twice, under both `pointer` and `events`. Its counts now equal what the prune deletes. Nothing to do; the prune itself always deleted the right rows.
+- A wire v2 `eventId` longer than `max_key_length` (128), or one that is not a string, is refused by index as `invalid_event_id`. A long one used to be cut to 128 characters, so two ids with the same start counted as one and the second event was lost. The other events in the batch are still stored. Nothing to do unless you make your own ids longer than that; the browser collector's ids are short.
 
 ## [0.8.0] - 2026-11-19
 

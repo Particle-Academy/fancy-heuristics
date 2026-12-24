@@ -105,6 +105,30 @@ it('rejects a name that is not registered, and accepts one the host registers', 
     expect($e->props)->toBe(['station' => 'lofi']);
 });
 
+it('refuses an event id it cannot keep whole, by index, and never shortens one', function () {
+    $prefix = str_repeat('Z', 128);
+
+    $this->postJson('/heuristics/collect', v2Batch([
+        ['eventId' => $prefix.'1', 'name' => 'ui.view', 'path' => '/', 'ts' => v2Ts()],
+        ['eventId' => $prefix.'2', 'name' => 'ui.view', 'path' => '/', 'ts' => v2Ts()],
+        ['eventId' => 42, 'name' => 'ui.view', 'path' => '/', 'ts' => v2Ts()],
+        ['eventId' => $prefix, 'name' => 'ui.view', 'path' => '/', 'ts' => v2Ts()],
+        ['eventId' => str_repeat("\u{00e9}", 128), 'name' => 'ui.view', 'path' => '/', 'ts' => v2Ts()],
+        ['name' => 'ui.view', 'path' => '/', 'ts' => v2Ts()],
+    ]))->assertStatus(202)->assertJson([
+        'accepted' => 3,
+        'rejected' => 3,
+        'errors' => [
+            ['index' => 0, 'code' => 'invalid_event_id'],
+            ['index' => 1, 'code' => 'invalid_event_id'],
+            ['index' => 2, 'code' => 'invalid_event_id'],
+        ],
+    ]);
+
+    expect(HeuristicsEvent::orderBy('id')->pluck('event_id')->all())
+        ->toBe([$prefix, str_repeat("\u{00e9}", 128), null]);
+});
+
 it('derives a route pattern from the path when the host sends none', function () {
     $this->postJson('/heuristics/collect', v2Batch([
         ['eventId' => 'a', 'name' => 'ui.view', 'path' => '/orders/12345/items/3f2b8c1e-9d4a-4b7e-8f00-1a2b3c4d5e6f', 'ts' => v2Ts()],
