@@ -7,6 +7,7 @@ namespace FancyHeuristics\Http\Controllers;
 use FancyHeuristics\HeuristicsManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * Pixel liveness + visibility beacon endpoint (POST {prefix}/pixel).
@@ -19,13 +20,19 @@ class PixelController
 {
     public function __invoke(Request $request, HeuristicsManager $heuristics): JsonResponse
     {
+        // The same skew limits as events. A far-future time would never reach
+        // its retention window, so the row would never be pruned.
+        $now = Carbon::now()->getTimestampMs();
+        $earliest = $now - 1000 * (int) config('heuristics.limits.max_past_skew_seconds', 30 * 86_400);
+        $latest = $now + 1000 * (int) config('heuristics.limits.max_future_skew_seconds', 86_400);
+
         $validated = $request->validate([
             'siteKey' => ['required', 'string'],
             'style' => ['required', 'string'],
             'mode' => ['required', 'string'],
             'visible' => ['required', 'boolean'],
             'path' => ['required', 'string'],
-            'ts' => ['nullable', 'numeric'],
+            'ts' => ['nullable', 'numeric', "between:{$earliest},{$latest}"],
         ]);
 
         $ping = $heuristics->ping([
