@@ -15,6 +15,8 @@ upgrading.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
 ### Fixed
 
 - Credentialed JSON collector beacons now reach ingestion: allowed origins are reflected with `Access-Control-Allow-Credentials: true` and `Vary: Origin`, on preflight, successful POST and validation/rate-limit responses. The wildcard configuration permits any request Origin without emitting a literal `*`; denied or absent origins receive no CORS headers. Previously `sendBeacon()` could return true while the browser blocked delivery, so its fetch fallback never ran.
