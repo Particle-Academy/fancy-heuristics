@@ -25,6 +25,7 @@ upgrading.
 - `heuristics:prune --dry-run` no longer counts an old pointer sample twice, under both `pointer` and `events`. Its counts now equal what the prune deletes. Nothing to do; the prune itself always deleted the right rows.
 - A wire v2 `eventId` longer than `max_key_length` (128), or one that is not a string, is refused by index as `invalid_event_id`. A long one used to be cut to 128 characters, so two ids with the same start counted as one and the second event was lost. The other events in the batch are still stored. Nothing to do unless you make your own ids longer than that; the browser collector's ids are short.
 - `POST {prefix}/pixel` refuses (`422`) a `ts` outside the skew limits events already have: a day ahead, 30 days behind, both in `heuristics.limits`. A far-future ping was stored and never pruned. Nothing to do; the pixel sends the current time. `Heuristics::ping()` itself still accepts any time, for imports.
+- `POST {prefix}/pixel` refuses (`422`) a site key, style, mode or path longer than it can store, as `/collect` already did. A database that enforces column lengths answered `500`. The path is measured without its query string. Nothing to do.
 
 ## [0.8.0] - 2026-11-19
 

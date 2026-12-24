@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FancyHeuristics\Http\Controllers;
 
+use Closure;
 use FancyHeuristics\HeuristicsManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,11 +28,17 @@ class PixelController
         $latest = $now + 1000 * (int) config('heuristics.limits.max_future_skew_seconds', 86_400);
 
         $validated = $request->validate([
-            'siteKey' => ['required', 'string'],
-            'style' => ['required', 'string'],
-            'mode' => ['required', 'string'],
+            'siteKey' => ['required', 'string', 'max:'.(int) config('heuristics.limits.max_key_length', 128)],
+            'style' => ['required', 'string', 'max:255'],
+            'mode' => ['required', 'string', 'max:255'],
             'visible' => ['required', 'boolean'],
-            'path' => ['required', 'string'],
+            // Measured without the query string and fragment, which are not stored.
+            'path' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail): void {
+                $max = (int) config('heuristics.limits.max_path_length', 255);
+                if (is_string($value) && mb_strlen(substr($value, 0, strcspn($value, '?#'))) > $max) {
+                    $fail("The {$attribute} field must not be greater than {$max} characters.");
+                }
+            }],
             'ts' => ['nullable', 'numeric', "between:{$earliest},{$latest}"],
         ]);
 
