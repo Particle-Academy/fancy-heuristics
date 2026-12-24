@@ -42,9 +42,10 @@ return [
     |                      Turn OFF only if you manage CORS yourself (e.g. add
     |                      the prefix to Laravel's config/cors.php) — running
     |                      both would emit a duplicate Access-Control-Allow-Origin.
-    | cors.allowed_origins — ['*'] (default) replies '*' (correct for anonymous,
-    |                      credential-free telemetry). A concrete list echoes the
-    |                      request Origin only when it matches (+ Vary: Origin).
+    | cors.allowed_origins — ['*'] (default) reflects the request Origin. A
+    |                      concrete list reflects it only when it matches.
+    |                      Responses allow credentials and vary by Origin: a JSON
+    |                      sendBeacon is credentialed even without any cookies.
     |
     */
     'routes' => [

@@ -50,7 +50,9 @@ the collector is `fancy-heuristics-js`. Find them with
 - **Event names must be registered.** A v2 event whose `<domain>.<verb>` name is
   not in `heuristics.names` is rejected with `unknown_name`.
 - **CORS: one layer, not two.** The bundled `HandleHeuristicsCors` middleware
-  answers cross-origin beacons by default. Restrict it with
+  reflects an allowed Origin, permits credentials and sets `Vary: Origin`,
+  even when the request has no Cookie. A JSON beacon is always credentialed.
+  Restrict it with
   `heuristics.routes.cors.allowed_origins`, or turn it off
   (`HEURISTICS_ROUTE_CORS=false`) if Laravel's `config/cors.php` handles it;
   both at once emit a duplicate `Access-Control-Allow-Origin`.

@@ -66,7 +66,11 @@ raw (pixel pings hash it).
 > origins (every site that embeds the Fancy Pixel). They run on the stateless
 > `api` group (no CSRF 419) and, by default, ship CORS headers + answer the
 > OPTIONS preflight via the bundled `HandleHeuristicsCors` middleware — so a
-> fresh install works cross-origin with no extra setup. Restrict who may beacon
+> fresh install works cross-origin with no extra setup. It reflects an allowed
+> request Origin (also with the `['*']` configuration), sends
+> `Access-Control-Allow-Credentials: true`, and sets `Vary: Origin`. A JSON
+> `sendBeacon` is credentialed even when the browser has no cookies; a literal
+> wildcard response would block it. Restrict who may beacon
 > with `heuristics.routes.cors.allowed_origins`, or set
 > `heuristics.routes.cors.enabled` (env `HEURISTICS_ROUTE_CORS`) to `false` to
 > manage CORS yourself (e.g. Laravel's `config/cors.php`). Don't do both — two

@@ -15,6 +15,11 @@ upgrading.
 
 ## [Unreleased]
 
+### Fixed
+
+- Credentialed JSON collector beacons now reach ingestion: allowed origins are reflected with `Access-Control-Allow-Credentials: true` and `Vary: Origin`, on preflight, successful POST and validation/rate-limit responses. The wildcard configuration permits any request Origin without emitting a literal `*`; denied or absent origins receive no CORS headers. Previously `sendBeacon()` could return true while the browser blocked delivery, so its fetch fallback never ran.
+  - **What a host must do:** nothing when using the package's CORS middleware. If you disabled it to manage CORS yourself, ensure your one active CORS layer reflects allowed origins, permits credentials and varies by Origin. Do not enable two layers.
+
 ## [0.8.0] - 2026-11-19
 
 ### Changed

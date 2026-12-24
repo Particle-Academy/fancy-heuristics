@@ -19,10 +19,9 @@ use Symfony\Component\HttpFoundation\Response;
  * default), so a fresh install works cross-origin without the host hand-rolling
  * a `config/cors.php` entry.
  *
- * Origins: with `allowed_origins => ['*']` (default) it replies `*` — correct for
- * anonymous, credential-free telemetry. With a concrete allow-list it echoes the
- * request Origin only when it matches (and sets `Vary: Origin`), so a host can
- * restrict who may beacon without touching Laravel's global CORS config.
+ * A JSON sendBeacon is credentialed even without a Cookie header. Reflect an
+ * allowed request Origin (including the ['*'] configuration), permit credentials
+ * and vary by Origin; a literal '*' response cannot deliver those beacons.
  *
  * OPTIONS preflight is short-circuited here (before the throttle limiter) so
  * frequent preflights are neither rate-limited nor dispatched to a controller.
@@ -37,16 +36,17 @@ class HandleHeuristicsCors
             ? new Response('', 204)
             : $next($request);
 
+        // Both presence and allow-list membership change the answer. Vary on
+        // denied/absent origins too, so a shared cache cannot reuse their answer.
+        $response->setVary('Origin', false);
         if ($origin === null) {
-            // Origin not allowed by a concrete allow-list — no CORS headers, so
-            // the browser blocks it. (Never reached with the '*' default.)
+            // Missing/invalid Origin or a denied allow-list member: no grant.
+            // Keep Vary above even when this response has no CORS headers.
             return $response;
         }
 
         $response->headers->set('Access-Control-Allow-Origin', $origin);
-        if ($origin !== '*') {
-            $response->headers->set('Vary', 'Origin', false);
-        }
+        $response->headers->set('Access-Control-Allow-Credentials', 'true');
         $response->headers->set('Access-Control-Allow-Methods', 'POST, OPTIONS');
         $requested = $request->headers->get('Access-Control-Request-Headers');
         $response->headers->set('Access-Control-Allow-Headers', $requested ?: 'Content-Type');
@@ -56,22 +56,20 @@ class HandleHeuristicsCors
     }
 
     /**
-     * The value for Access-Control-Allow-Origin: '*' for a wildcard allow-list,
-     * the echoed request Origin when it is explicitly allowed, or null when it
-     * is not (no header → the browser blocks the cross-origin response).
+     * The echoed request Origin when allowed, or null. '*' is a configuration
+     * wildcard, never a valid request Origin to reflect as a credentialed grant.
      */
     private function resolveOrigin(Request $request): ?string
     {
         /** @var list<string> $allowed */
         $allowed = (array) config('heuristics.routes.cors.allowed_origins', ['*']);
 
-        if (in_array('*', $allowed, true)) {
-            return '*';
+        $origin = $request->headers->get('Origin');
+        if ($origin === null || $origin === '' || $origin === '*') {
+            return null;
         }
 
-        $origin = $request->headers->get('Origin');
-
-        return ($origin !== null && in_array($origin, $allowed, true)) ? $origin : null;
+        return (in_array('*', $allowed, true) || in_array($origin, $allowed, true)) ? $origin : null;
     }
 
     private function maxAge(): int
