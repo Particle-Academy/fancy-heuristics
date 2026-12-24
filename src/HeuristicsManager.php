@@ -81,12 +81,16 @@ class HeuristicsManager
      */
     public function ping(array $ping): HeuristicsPixelPing
     {
+        // Pathname only, as for events: a query string or fragment can carry tokens.
+        $path = (string) ($ping['path'] ?? '/');
+        $path = substr($path, 0, strcspn($path, '?#'));
+
         return HeuristicsPixelPing::create([
             'site_key' => (string) ($ping['siteKey'] ?? $ping['site_key'] ?? ''),
             'style' => (string) ($ping['style'] ?? 'badge'),
             'mode' => (string) ($ping['mode'] ?? 'floating'),
             'visible' => (bool) ($ping['visible'] ?? false),
-            'path' => (string) ($ping['path'] ?? '/'),
+            'path' => $path !== '' ? $path : '/',
             'ua' => $ping['ua'] ?? null,
             'ip_hash' => $ping['ipHash'] ?? $ping['ip_hash'] ?? null,
             'pinged_at' => $this->resolveTimestamp($ping['ts'] ?? $ping['pinged_at'] ?? null),

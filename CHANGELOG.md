@@ -21,6 +21,8 @@ upgrading.
 
 - Credentialed JSON collector beacons now reach ingestion: allowed origins are reflected with `Access-Control-Allow-Credentials: true` and `Vary: Origin`, on preflight, successful POST and validation/rate-limit responses. The wildcard configuration permits any request Origin without emitting a literal `*`; denied or absent origins receive no CORS headers. Previously `sendBeacon()` could return true while the browser blocked delivery, so its fetch fallback never ran.
   - **What a host must do:** nothing when using the package's CORS middleware. If you disabled it to manage CORS yourself, ensure your one active CORS layer reflects allowed origins, permits credentials and varies by Origin. Do not enable two layers.
+- A pixel ping stores its path without the query string or fragment, as events already did. Nothing to do. Pings stored earlier keep the path they were sent; they leave with the pixel retention window (90 days by default).
+- `heuristics:prune --dry-run` no longer counts an old pointer sample twice, under both `pointer` and `events`. Its counts now equal what the prune deletes. Nothing to do; the prune itself always deleted the right rows.
 
 ## [0.8.0] - 2026-11-19
 

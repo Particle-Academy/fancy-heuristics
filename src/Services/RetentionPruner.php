@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Deletes data past its retention window, per data class:
  *
- *   events   — every raw event older than `retention_days`
+ *   events   — every raw event older than `retention_days`, less those the
+ *              pointer class already takes, so no row is counted twice
  *   pointer  — pointer samples older than `retention.pointer_days` (shorter:
  *              they are the bulk of the rows and the least useful once old)
  *   pings    — pixel pings older than `retention.pings_days`
@@ -39,16 +40,20 @@ class RetentionPruner
         $now = Carbon::now();
         $days = fn (string $key, int $default) => max(1, (int) config($key, $default));
 
+        $pointerCutoff = $now->copy()->subDays($days('heuristics.retention.pointer_days', 14));
+
         $counts = [
             'pointer' => $this->run(
                 HeuristicsEvent::query()
                     ->where('kind', 'pointer')
-                    ->where('occurred_at', '<', $now->copy()->subDays($days('heuristics.retention.pointer_days', 14))),
+                    ->where('occurred_at', '<', $pointerCutoff),
                 $dryRun,
             ),
             'events' => $this->run(
                 HeuristicsEvent::query()
-                    ->where('occurred_at', '<', $now->copy()->subDays($days('heuristics.retention_days', 90))),
+                    ->where('occurred_at', '<', $now->copy()->subDays($days('heuristics.retention_days', 90)))
+                    // Rows the pointer class already takes, so a dry run counts each row once.
+                    ->where(fn (Builder $q) => $q->where('kind', '!=', 'pointer')->orWhere('occurred_at', '>=', $pointerCutoff)),
                 $dryRun,
             ),
             'pings' => $this->run(

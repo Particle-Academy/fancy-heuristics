@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 use FancyHeuristics\Facades\Heuristics;
+use FancyHeuristics\HeuristicsManager;
 use FancyHeuristics\Models\HeuristicsEvent;
 use FancyHeuristics\Models\HeuristicsPixelPing;
 use FancyHeuristics\Models\HeuristicsSession;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 
 /*
  * Phase 0: retention is enforced by a command, pixel IP hashes are keyed,
@@ -112,3 +113,27 @@ it('bounds sessionStats and the heatmap to a range when one is given', function 
     expect($heat['sample_count'])->toBe(1);
     expect(Heuristics::heatmap('s', '/')['sample_count'])->toBe(2);
 });
+
+it('counts each row once, so a dry run matches the prune that follows', function (int $eventDays, int $pointerDays, array $expected) {
+    config([
+        'heuristics.retention_days' => $eventDays,
+        'heuristics.retention.pointer_days' => $pointerDays,
+    ]);
+
+    seedAged('pointer', 100);   // past both windows
+    seedAged('pointer', 20);    // past the shorter window only
+    seedAged('pointer', 5);     // kept
+    seedAged('click', 100);     // past both windows
+    seedAged('click', 20);
+    seedAged('click', 5);       // kept
+
+    $manager = app(HeuristicsManager::class);
+    $dryRun = $manager->prune(true);
+
+    expect(HeuristicsEvent::count())->toBe(6)
+        ->and(array_intersect_key($dryRun, $expected))->toBe($expected)
+        ->and($manager->prune())->toBe($dryRun);
+})->with([
+    'pointer window shorter' => [90, 14, ['pointer' => 2, 'events' => 1]],
+    'pointer window longer' => [14, 90, ['pointer' => 1, 'events' => 3]],
+]);
