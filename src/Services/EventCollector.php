@@ -7,6 +7,7 @@ namespace FancyHeuristics\Services;
 use FancyHeuristics\Models\HeuristicsEvent;
 use FancyHeuristics\Support\EventNames;
 use FancyHeuristics\Support\IngestResult;
+use FancyHeuristics\Support\PathRedactor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -284,7 +285,7 @@ class EventCollector
             'schema_version' => 1,
             'name' => $name,
             'kind' => $storedKind,
-            'route_pattern' => EventNames::patternFromPath($common['path']),
+            'route_pattern' => $this->derivedPattern($event['path'] ?? null),
             'target_id' => is_scalar($targetId) && (string) $targetId !== ''
                 ? mb_substr((string) $targetId, 0, $this->limit('max_target_id_length', 128))
                 : null,
@@ -349,7 +350,9 @@ class EventCollector
             'name' => $name,
             'kind' => EventNames::kindFor($name),
             'route_name' => $routeName,
-            'route_pattern' => $routePattern ?? EventNames::patternFromPath($common['path']),
+            'route_pattern' => $routePattern !== null
+                ? PathRedactor::fromConfig()->path($routePattern)
+                : $this->derivedPattern($event['path'] ?? $route['path'] ?? null),
             // The title is page-level: kept on views only, never on a click.
             'title' => $name === 'ui.view' ? $this->boundedText($event['title'] ?? null, 120) : null,
             'props' => $props,
@@ -461,7 +464,8 @@ class EventCollector
 
     /**
      * Pathname only: the query string and fragment are removed (they carry
-     * tokens and per-visit state). Null when empty or over the bound.
+     * tokens and per-visit state) and token-like parts are replaced. Null when
+     * empty or, after that, over the bound.
      */
     protected function normalisePath(mixed $path): ?string
     {
@@ -470,13 +474,24 @@ class EventCollector
         }
 
         $cut = strcspn($path, '?#');
-        $path = substr($path, 0, $cut);
+        $path = PathRedactor::fromConfig()->path(substr($path, 0, $cut));
 
         if ($path === '' || mb_strlen($path) > $this->limit('max_path_length', 255)) {
             return null;
         }
 
         return $path;
+    }
+
+    /**
+     * The pattern for an event whose host sent none. Ids become `:id` first, so
+     * a record id is not reported as a token.
+     */
+    protected function derivedPattern(mixed $path): string
+    {
+        $path = is_string($path) ? substr($path, 0, strcspn($path, '?#')) : '';
+
+        return mb_substr(PathRedactor::fromConfig()->path(EventNames::patternFromPath($path)), 0, 255);
     }
 
     /**

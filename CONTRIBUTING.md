@@ -21,6 +21,9 @@ These are promises the README makes to consumers; keep them true.
 
 - **Zero third-party runtime dependencies** — `illuminate/*` only. The
   User-Agent classifier is a self-contained regex, not a third-party parser.
+- **No secret from a page address is stored.** Every path and referrer goes
+  through `PathRedactor` before a write. The JavaScript and Python packages
+  follow the same rule; change them together.
 - **The IP is never stored raw.** Pixel pings store `HMAC-SHA256(key, ip)`.
 - **The ingest response never echoes a submitted value**, and a batch's events
   and its session rollup are written in one transaction.

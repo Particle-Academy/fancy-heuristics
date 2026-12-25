@@ -65,6 +65,11 @@ the collector is `fancy-heuristics-js`. Find them with
   `SafePageFetcher` refuses non-public addresses and pins connections; it
   needs the cURL extension, and an `HTTP_PROXY` / `HTTPS_PROXY` in the process
   resolves names itself.
+- **Stored paths are redacted.** Token-like parts become `:token` (0.9.0), so a
+  stored path can differ from the browser's address. `heatmap()` and `events()`
+  accept the real address; for your own queries use `FancyHeuristics\Support\PathRedactor`.
+  Setting `heuristics.paths.secret_words` replaces the built-in list, so start
+  from `PathRedactor::SECRET_WORDS` when you add to it.
 - Retention windows are product defaults, not legal advice.
 
 ## When you build with this kit

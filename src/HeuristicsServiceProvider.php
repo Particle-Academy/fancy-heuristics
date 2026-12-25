@@ -6,6 +6,7 @@ namespace FancyHeuristics;
 
 use FancyHeuristics\Console\Commands\BackfillTaxonomyCommand;
 use FancyHeuristics\Console\Commands\PruneCommand;
+use FancyHeuristics\Console\Commands\RedactPathsCommand;
 use FancyHeuristics\Console\Commands\VerifyPixelsCommand;
 use FancyHeuristics\Contracts\HostResolver;
 use FancyHeuristics\Contracts\PageFetcher;
@@ -117,6 +118,7 @@ class HeuristicsServiceProvider extends ServiceProvider
         $this->commands([
             VerifyPixelsCommand::class,
             PruneCommand::class,
+            RedactPathsCommand::class,
             BackfillTaxonomyCommand::class,
         ]);
     }

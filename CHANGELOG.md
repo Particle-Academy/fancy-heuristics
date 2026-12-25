@@ -15,6 +15,24 @@ upgrading.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+### Security
+
+- **Secrets in page addresses are no longer stored.** Sites put one-time secrets in the path itself, such as `/reset-password/{token}` or `/invites/accept/{token}`, and these were stored with every ping, event and session. Before anything is written, a path part that follows a word like `reset-password`, `invite` or `verify`, that looks random, or that holds an email address becomes `:token`. This happens on the server, so it covers every collector and pixel version already in use.
+- A session's referrer is stored as scheme, host and redacted path. The query string, fragment and any user name are dropped; the whole address used to be kept.
+  - **What a host must do:** rows stored earlier are not changed by upgrading. Run `php artisan heuristics:redact-paths --dry-run` to see how many hold such parts (it prints counts, dates and the redacted form, never a stored value), then run it without `--dry-run`. Replacing cannot be undone, and database backups keep the old rows. If you find any, treat links that are still valid as exposed.
+
+### Added
+
+- `php artisan heuristics:redact-paths`, with `--dry-run`, `--site`, `--json` and `--force`.
+- `heuristics.paths.redact` (`HEURISTICS_REDACT_PATHS`, on by default) and `heuristics.paths.secret_words`.
+
+### Changed
+
+- **BREAKING: a stored path can differ from the address the browser sent.** `/users/550e8400-e29b-41d4-a716-446655440000` is stored as `/users/:token`, so per-page reports group such pages. Plain numbers and ordinary words are unchanged, and a derived `route_pattern` still shows ids as `:id`. `Heuristics::heatmap()` and the `path` filter of `Heuristics::events()` apply the same rule, so passing the real address still works. If you query the tables yourself with a full address, pass it through `FancyHeuristics\Support\PathRedactor` first.
+- The path length limit is measured on the redacted path, so a page with a very long token is now counted instead of refused.
+
 ## [0.8.1] - 2026-12-24
 
 ### Fixed

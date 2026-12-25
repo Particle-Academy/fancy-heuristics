@@ -88,6 +88,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Secrets in page addresses
+    |--------------------------------------------------------------------------
+    |
+    | Some sites put a one-time secret in the path: /reset-password/{token}.
+    | Before anything is stored, parts of a path or referrer that look like
+    | tokens, or that follow one of the secret words, become `:token`, and
+    | referrers lose their query string. Plain numbers and words stay.
+    |
+    | redact       — false stores paths as they arrive. Only do this when you
+    |                know every site that sends to this app.
+    | secret_words — null uses PathRedactor::SECRET_WORDS. A list replaces it.
+    |
+    | Rows stored before this existed: `php artisan heuristics:redact-paths`.
+    |
+    */
+    'paths' => [
+        'redact' => (bool) env('HEURISTICS_REDACT_PATHS', true),
+        'secret_words' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Retention
     |--------------------------------------------------------------------------
     |

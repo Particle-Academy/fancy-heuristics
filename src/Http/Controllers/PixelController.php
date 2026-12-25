@@ -6,6 +6,7 @@ namespace FancyHeuristics\Http\Controllers;
 
 use Closure;
 use FancyHeuristics\HeuristicsManager;
+use FancyHeuristics\Support\PathRedactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -32,10 +33,10 @@ class PixelController
             'style' => ['required', 'string', 'max:255'],
             'mode' => ['required', 'string', 'max:255'],
             'visible' => ['required', 'boolean'],
-            // Measured without the query string and fragment, which are not stored.
+            // Measured as it is stored: no query string or fragment, tokens replaced.
             'path' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail): void {
                 $max = (int) config('heuristics.limits.max_path_length', 255);
-                if (is_string($value) && mb_strlen(substr($value, 0, strcspn($value, '?#'))) > $max) {
+                if (is_string($value) && mb_strlen(PathRedactor::fromConfig()->path(substr($value, 0, strcspn($value, '?#')))) > $max) {
                     $fail("The {$attribute} field must not be greater than {$max} characters.");
                 }
             }],

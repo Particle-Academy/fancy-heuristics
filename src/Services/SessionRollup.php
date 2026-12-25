@@ -6,6 +6,7 @@ namespace FancyHeuristics\Services;
 
 use FancyHeuristics\Models\HeuristicsEvent;
 use FancyHeuristics\Models\HeuristicsSession;
+use FancyHeuristics\Support\PathRedactor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -145,7 +146,8 @@ class SessionRollup
             : null;
 
         if ($referrer !== null) {
-            $session->referrer = $referrer;
+            // A same-site referrer is a whole URL, so it can hold what the path rules remove.
+            $session->referrer = PathRedactor::fromConfig()->url($referrer);
             $session->referrer_host = $this->hostFromUrl($referrer);
         }
 

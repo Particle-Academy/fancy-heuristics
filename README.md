@@ -135,8 +135,8 @@ Count rows per kind on the real database before running it, and size
 `POST {prefix}/collect` is public, so every batch is bounded
 (`heuristics.limits`): events per batch, key and path lengths, label length,
 `meta` keys and bytes (flat scalars only), coordinates, scroll percentage,
-dwell, and timestamp skew. Paths are stored without their query string or
-fragment. A bad envelope is a `422`; a bad event is skipped and reported:
+dwell, and timestamp skew. Paths are stored without their query string,
+fragment or token-like parts (see below). A bad envelope is a `422`; a bad event is skipped and reported:
 
 ```json
 { "ok": true, "replayed": false, "accepted": 4, "rejected": 1,
@@ -145,6 +145,28 @@ fragment. A bad envelope is a `422`; a bad event is skipped and reported:
 
 The response never echoes a submitted value. The events and their session
 rollup are written in one transaction.
+
+### Secrets in page addresses
+
+Some sites put a one-time secret in the path: `/reset-password/{token}`. Before
+a path or referrer is stored, these parts become `:token`:
+
+- every part after a word such as `reset-password`, `invite`, `verify` or `share`
+- parts that look random: UUIDs, long runs mixing letters and digits, text that
+  keeps switching between capitals, lower case and digits
+- parts holding an email address
+
+`/orders/123` and `/blog/my-first-post` are unchanged. Referrers also lose their
+query string. A short random code after an ordinary word (`/i/k7Pq2`) cannot be
+told from a normal name: add the word to `heuristics.paths.secret_words`, or keep
+the collector off that page. `HEURISTICS_REDACT_PATHS=false` turns the rule off.
+
+For rows stored by a version before 0.9:
+
+```bash
+php artisan heuristics:redact-paths --dry-run   # counts per site and form, never a stored value
+php artisan heuristics:redact-paths             # replaces them, cannot be undone
+```
 
 ### Retention
 

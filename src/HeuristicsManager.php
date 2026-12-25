@@ -11,6 +11,7 @@ use FancyHeuristics\Services\EventCollector;
 use FancyHeuristics\Services\HeatmapAggregator;
 use FancyHeuristics\Services\RetentionPruner;
 use FancyHeuristics\Support\IngestResult;
+use FancyHeuristics\Support\PathRedactor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -81,9 +82,9 @@ class HeuristicsManager
      */
     public function ping(array $ping): HeuristicsPixelPing
     {
-        // Pathname only, as for events: a query string or fragment can carry tokens.
+        // As for events: no query string or fragment, and no token-like parts.
         $path = (string) ($ping['path'] ?? '/');
-        $path = substr($path, 0, strcspn($path, '?#'));
+        $path = PathRedactor::fromConfig()->path(substr($path, 0, strcspn($path, '?#')));
 
         return HeuristicsPixelPing::create([
             'site_key' => (string) ($ping['siteKey'] ?? $ping['site_key'] ?? ''),
@@ -106,7 +107,7 @@ class HeuristicsManager
     {
         return $this->heatmaps->aggregate(
             $siteKey,
-            $path,
+            PathRedactor::fromConfig()->path($path),
             $gridSize,
             $range !== null ? $this->resolveRange($range) : null,
         );
@@ -123,7 +124,7 @@ class HeuristicsManager
         $query = HeuristicsEvent::query()->where('site_key', $siteKey);
 
         if (! empty($filters['path'])) {
-            $query->where('path', $filters['path']);
+            $query->where('path', PathRedactor::fromConfig()->path((string) $filters['path']));
         }
 
         if (! empty($filters['kind'])) {
