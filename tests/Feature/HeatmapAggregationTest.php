@@ -21,6 +21,18 @@ function makePointer(array $overrides = []): HeuristicsEvent
     ], $overrides));
 }
 
+it('returns cells by row then column, whatever order the samples arrived in', function () {
+    config()->set('heuristics.heatmap.grid_size', 10);
+
+    makePointer(['x' => 500, 'y' => 500]);
+    makePointer(['x' => 700, 'y' => 100]);
+    makePointer(['x' => 10, 'y' => 100]);
+
+    $cells = array_map(fn (array $c): array => [$c['x'], $c['y']], Heuristics::heatmap('showcase', '/')['cells']);
+
+    expect($cells)->toBe([[0, 1], [7, 1], [5, 5]]);
+});
+
 it('buckets pointer events into a normalised grid', function () {
     config()->set('heuristics.heatmap.grid_size', 10);
 

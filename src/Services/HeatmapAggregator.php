@@ -73,6 +73,9 @@ class HeatmapAggregator
             $sampleCount++;
         }
 
+        // The key is row * gridSize + column, so key order is row, then column.
+        ksort($buckets);
+
         $max = $buckets === [] ? 0 : max($buckets);
 
         $cells = [];

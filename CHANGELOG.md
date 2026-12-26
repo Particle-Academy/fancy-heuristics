@@ -19,6 +19,10 @@ upgrading.
 
 - Tests: this package now runs the seven server tables of `fancy-conformance` 0.70.0 (dev-only), 161 rows, the same ones the Python server runs. No runtime change; nothing to do.
 
+### Fixed
+
+- `Heuristics::heatmap()` returns its cells by row, then column. They came back in the order the samples arrived, so the same data could give a different list. Counts and weights are unchanged. **Nothing to do**, unless your code relied on the arrival order.
+
 ## [0.9.0] - 2026-12-25
 
 ### Security
