@@ -25,13 +25,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 
 /** Moved deliberately, with the range in composer.json. A pin that follows disk asserts nothing. */
-const PINNED_SUITE_VERSION = '0.70.0';
+const PINNED_SUITE_VERSION = '0.71.0';
 
 /** Suite ids are spelled out, so a reader (or a tool) can see which suites this package runs. */
 const HEURISTICS_SUITES = [
     'heuristics/wire' => 28,
     'heuristics/cors' => 14,
-    'heuristics/heatmap' => 7,
+    'heuristics/heatmap' => 8,
     'heuristics/sessions' => 7,
     'heuristics/pixel' => 13,
     'heuristics/prune' => 5,
