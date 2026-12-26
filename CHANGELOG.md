@@ -15,6 +15,8 @@ upgrading.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-26
+
 ### Changed
 
 - Tests: this package now runs the seven server tables of `fancy-conformance` 0.70.0 (dev-only), 161 rows, the same ones the Python server runs. No runtime change; nothing to do.
