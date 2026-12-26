@@ -15,6 +15,12 @@ vendor/bin/pest
 `composer test` runs the same. The suite is in `tests/` (`Feature/`, `Unit/`,
 helpers in `Support/`).
 
+`tests/Feature/ConformanceTest.php` runs the shared server tables of
+[`fancy-conformance`](https://github.com/Particle-Academy/fancy-conformance)
+from the installed dev dependency; the Python server runs the same rows. A
+behaviour change lands there first. Move `PINNED_SUITE_VERSION` and the range in
+`composer.json` together.
+
 ## Invariants
 
 These are promises the README makes to consumers; keep them true.
